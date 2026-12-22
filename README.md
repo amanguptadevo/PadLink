@@ -54,3 +54,11 @@ Bluetooth: use Bluetooth tethering and enter the PC's Bluetooth IP.
 ## Unity scripts (optional)
 Copy `unity/` into `Assets/Scripts`, add **MobileInput** to an empty object and **PlayerController** to the player
 (with a CharacterController and a camera pivot). Use the IP and PIN shown on screen. Don't run it with the PC app.
+
+## Extra features
+- **Game profile:** layout (Simple, Racing, Shooting, Fighting, Platform) and press-to-choose key setup.
+- **Controls:** theme, action names, tilt steering, lock sprint. In **Move buttons**, tap a button to resize or fade it.
+- **Connect:** Auto-find, saved PCs, and a delay dot (green, yellow, red).
+- **Extras:** media, slides and app shortcuts. Edit `padlink_shortcuts.json` in your Windows user folder.
+- **Fixed code:** to get a new one, delete `.padlink_pin` in your user folder.
+- **EXE:** run `pc/build_exe.bat`, then open `pc/dist/PadLink.exe`. Other PCs still need the ViGEmBus driver.

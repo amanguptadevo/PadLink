@@ -27,35 +27,47 @@ small,dd{color:#9aa4c0;font-size:12px}
 dl{grid-column:1/-1;display:grid;grid-template-columns:110px 1fr;gap:6px}
 #mouse{position:fixed;inset:0;background:#10131c;z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px}
 #area{flex:1;border:1px solid #3b4563;border-radius:14px;background:#171c2b;touch-action:none;display:grid;place-items:center;color:#9aa4c0}
+body[data-theme=light]{background:#e9edf6;color:#111}body[data-theme=light] #pad .c{background:#fff;box-shadow:0 4px 0 #aab}body[data-theme=light] #bar{color:#111}body[data-theme=light] #bar button{background:#fff}
+body[data-theme=neon]{background:#08000f}body[data-theme=neon] #pad .c{background:#12001f;border:2px solid #0ff;box-shadow:0 0 14px #f0f}
+body[data-theme=retro]{background:#3a2f28}body[data-theme=retro] #pad .c{background:#c9bfa8;color:#5a1530;box-shadow:0 5px 0 #1a1410}
+#pad .c.on{background:#3b6cff}
+#tools,#guide{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:3;background:#171c2b;color:#eef1f8;padding:10px;border-radius:12px;display:flex;gap:10px;align-items:center}
+#tools[hidden],#guide[hidden]{display:none}
+#meter{width:10px;height:10px;border-radius:50%;background:#777}
 </style>
 <div id="pad"></div>
-<div id="bar"><button id="open">Settings</button> <button id="mopen">Mouse and keyboard</button> <span id="status">Not connected</span></div>
+<div id="bar"><button id="open">Settings</button> <button id="mopen">Mouse and keyboard</button> <span id="meter"></span><span id="status">Not connected</span></div>
 <div id="mouse" hidden>
  <input id="type" placeholder="Type here. It appears on the PC" autocapitalize="off" autocomplete="off">
  <div id="area">Slide to move. Tap to click.</div>
  <div><button id="enter">Enter</button> <button id="back">Backspace</button> <button id="rclick">Right click</button> <button id="mclose">Back to controller</button></div>
 </div>
+<div id="tools" hidden>Size <input id="bsize" type="range" min="50" max="180"> Opacity <input id="bfade" type="range" min="20" max="100"></div>
+<div id="guide" hidden><span id="gtext"></span><button id="gnext" class="go">Next</button></div>
 <div id="menu">
-<nav><button data-t="t1" class="sel">Connect</button><button data-t="t2">Game profile</button><button data-t="t3">Controls</button><button data-t="t4">Help</button><button id="close">Done</button></nav>
-<section id="t1"><h2>Connect to your PC</h2>
+<nav><button data-t="t1" class="sel">Connect</button><button data-t="t2">Game profile</button><button data-t="t3">Controls</button><button data-t="t4">Help</button><button data-t="t5">Extras</button><button id="close">Done</button></nav>
+<section id="t1"><h2>Connect to your PC</h2><button id="find">Auto-find PC</button><small id="found"></small><div id="pcs" class="full"></div>
 <button id="scan" class="go full">Scan QR from PC</button>
 <label>PC IP address<input id="ip" placeholder="192.168.1.10" inputmode="decimal"><small>Shown in the PC window.</small></label>
 <label>PIN<input id="pin" inputmode="numeric"><small>Changes every time you press Start.</small></label>
 <button id="connect" class="go">Connect</button><button id="disconnect">Disconnect</button></section>
-<section id="t2" hidden><h2>Game profile</h2>
+<section id="t2" hidden><h2>Game profile</h2><label>Layout<select id="layout"><option value="full">Full</option><option value="simple">Simple (Plonky)</option><option value="racing">Racing</option><option value="shooter">Shooting</option><option value="fighting">Fighting</option><option value="platform">Platform</option></select></label>
+<label>Key setup: button<select id="kbtn"></select></label><label>Key for that button<select id="kkey"></select></label>
 <label>Current profile<select id="prof"></select><small>A saved setup for one game.</small></label>
 <label>Profile name<input id="pname" placeholder="Racing"><small>Type a name, then create or rename.</small></label>
 <div class="full"><button id="newprof" class="go">Create</button> <button id="rename">Rename</button> <button id="delete">Delete</button> <small id="pmsg"></small></div>
 <label>Turbo button<select id="turbo"></select><small>Presses that button rapidly while you hold it.</small></label>
 <label>Macro (M button)<input id="macro" placeholder="Cross,wait200,Square"><small>Runs these presses in order. wait200 pauses 0.2 s.</small></label>
 <label class="full">Keyboard keys<input id="keys" placeholder="space,e,r,f,up,down,left,right,q,g,mouse_right,mouse_left,shiftleft,ctrlleft,esc,win,tab"><small>17 keys, comma separated, from Cross to Touchpad. Empty means default. Keyboard mode only.</small></label></section>
-<section id="t3" hidden><h2>Controls</h2>
+<section id="t3" hidden><h2>Controls</h2><label>Theme<select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="neon">Neon</option><option value="retro">Retro</option></select></label>
+<label>Action names<input id="labels" type="checkbox"><small>Jump, Shoot and so on.</small></label><label>Tilt steering<input id="steer" type="checkbox"><small>Tilt like a wheel.</small></label><label>Lock sprint<input id="lock" type="checkbox"><small>Push fully up to keep running. Pull down to stop.</small></label>
 <label>Button size<input id="size" type="range" min="70" max="140" value="100"><small>Makes all buttons bigger or smaller.</small></label>
 <label>Camera sensitivity<input id="sens" type="range" min="30" max="200" value="100"><small>How fast the right stick and gyro look around.</small></label>
 <label>Stick dead zone<input id="dead" type="range" min="0" max="30" value="8"><small>Ignores tiny thumb movements. Raise it if the character drifts.</small></label>
 <label>Gyro aiming<input id="gyro" type="checkbox"><small>Turn or tilt the phone to look and aim.</small></label>
 <label>Vibration<input id="vib" type="checkbox" checked><small>Buzz on button press and game rumble.</small></label>
 <div><button id="edit">Move buttons</button> <button id="reset">Reset layout</button></div></section>
+<section id="t5" hidden><h2>Media and slides</h2><button data-m="playpause">Play / pause</button><button data-m="voldown">Volume down</button><button data-m="volup">Volume up</button><button data-m="left">Previous slide</button><button data-m="right">Next slide</button><button data-m="f5">Start slideshow</button><h2>App shortcuts</h2><div id="apps" class="full"></div></section>
 <section id="t4" hidden><h2>What each control does</h2><dl><dt>Left stick</dt><dd>Move. Keyboard mode: W A S D</dd><dt>Right stick</dt><dd>Look or aim. Keyboard mode: mouse</dd><dt>✕</dt><dd>Jump or select. Key: Space</dd><dt>○</dt><dd>Interact or go back. Key: E</dd><dt>□</dt><dd>Reload. Key: R</dd><dt>△</dt><dd>Use or switch item. Key: F</dd><dt>D-pad</dt><dd>Menus and items. Keys: arrows</dd><dt>L1 / R1</dt><dd>Weapon or ability. Keys: Q / G</dd><dt>L2 / R2</dt><dd>Aim or brake / shoot or accelerate. Right / left click</dd><dt>L3 / R3</dt><dd>Sprint / crouch. Keys: Shift / Ctrl</dd><dt>Options</dt><dd>Pause. Key: Esc</dd><dt>PS</dt><dd>Guide button. Key: Windows</dd><dt>Touchpad</dt><dd>Map or scores. Key: Tab</dd><dt>M</dt><dd>Runs your macro</dd><dt>Mouse and keyboard</dt><dd>Type on the PC and move its pointer (player 1)</dd></dl><small class="full">Game actions are typical uses. Check each game's own controls.</small></section>
 </div>
 <video id="cam" playsinline muted hidden style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:4"></video>
@@ -150,7 +162,7 @@ function connect(){
  s.onopen=()=>{sendKeys();$('status').textContent='Connected';$('menu').hidden=true};
  s.onmessage=m=>{const d=JSON.parse(m.data);
   if(d.p)$('mopen').textContent=d.p===1?'Mouse and keyboard':'Player '+d.p;
-  if(d.v)buzz(d.v);
+  window.onMsg?.(d);if(d.v)buzz(d.v);
   if(d.t)ms=Date.now()-d.t;
   if(d.err){want=false;$('status').textContent=d.err}};
  s.onclose=()=>{if(s!==ws)return;if(want){$('status').textContent='Reconnecting…';setTimeout(()=>{if(want&&s===ws)connect()},1500)}};
@@ -161,8 +173,8 @@ setInterval(()=>{
  const k=$('sens').value/100,now=Date.now();
  let t=0;if(now-lastPing>1000){t=lastPing=now;$('status').textContent=`Connected, ${ms} ms`}
  const c=v=>Math.max(-2,Math.min(2,v));
- ws.send(JSON.stringify({pin:$('pin').value,lx:axes.L[0],ly:axes.L[1],
-  rx:c((axes.R[0]+gyro[0])*k),ry:c((axes.R[1]+gyro[1])*k),b:turbo(bits|mbits,now),t}));
+ ws.send(JSON.stringify((window.hook||(m=>m))({pin:$('pin').value,lx:axes.L[0],ly:axes.L[1],
+  rx:c((axes.R[0]+gyro[0])*k),ry:c((axes.R[1]+gyro[1])*k),b:turbo(bits|mbits,now),t})));
 },16);
 addEventListener('devicemotion',v=>{
  const r=v.rotationRate;
@@ -193,7 +205,7 @@ $('scan').onclick=async()=>{
   if(v.videoWidth){
    c.width=v.videoWidth;c.height=v.videoHeight;g.drawImage(v,0,0);
    const q=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
-   const m=q&&q.data.match(/^padlink:([\d.]+):(\d{4})$/);
+   const m=q&&q.data.match(/^padlink:([\d.]+):(\d{4,6})$/);
    if(m){stop();for(const [id,val] of [['ip',m[1]],['pin',m[2]]]){$(id).value=val;save(id,val)}connect();return}
   }
   setTimeout(look,150);
@@ -205,3 +217,4 @@ $('close').onclick=()=>$('menu').hidden=true;
 $('edit').onclick=()=>{edit=true;bits=0;document.body.classList.add('edit');$('menu').hidden=true;$('status').textContent='Drag to move, tap Settings when done'};
 $('reset').onclick=()=>{save(P('pos'),{});location.reload()};
 </script>
+<script src="extra.js"></script>

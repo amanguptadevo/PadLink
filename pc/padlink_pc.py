@@ -1,4 +1,4 @@
-import asyncio, ctypes, json, os, random, socket, subprocess, threading
+import asyncio, ctypes, json, os, secrets, socket, subprocess, threading
 import tkinter as tk
 import pydirectinput, qrcode
 from PIL import ImageTk
@@ -27,12 +27,12 @@ class Gamepad:
                 rumble()
         self.pad.register_notification(callback_function=on_rumble)
 
-    def apply(self, lx, ly, rx, ry, b):
+    def apply(self, lx, ly, rx, ry, b, lt=0, rt=0):
         c = lambda v: max(-1.0, min(1.0, float(v)))
         for i, button in self.map.items():
             (self.pad.press_button if b >> i & 1 else self.pad.release_button)(button)
-        self.pad.left_trigger(255 * (b >> 10 & 1))
-        self.pad.right_trigger(255 * (b >> 11 & 1))
+        self.pad.left_trigger(int(255 * max(c(lt), b >> 10 & 1)))
+        self.pad.right_trigger(int(255 * max(c(rt), b >> 11 & 1)))
         self.pad.left_joystick_float(c(lx), c(ly))
         self.pad.right_joystick_float(c(rx), c(ry))
         self.pad.update()
@@ -44,7 +44,8 @@ class Keyboard:
     def __init__(self):
         self.down, self.keys = set(), KEYS
 
-    def apply(self, lx, ly, rx, ry, b):
+    def apply(self, lx, ly, rx, ry, b, lt=0, rt=0):
+        ly = 1 if rt > .3 else -1 if lt > .3 else ly
         want = {k for i, k in enumerate(self.keys) if b >> i & 1}
         want |= {k for k, on in zip("wsad", (ly > .35, ly < -.35, lx < -.35, lx > .35)) if on}
         for key in want ^ self.down:
@@ -60,8 +61,43 @@ class Keyboard:
             mouse(1, int(rx * 14), int(-ry * 14), 0, 0)
 
 
+HOME = os.path.expanduser("~")
+APPS = os.path.join(HOME, "padlink_shortcuts.json")
+if not os.path.exists(APPS):
+    with open(APPS, "w") as f:
+        json.dump({"Notepad": "notepad.exe", "Poki": "https://poki.com"}, f, indent=2)
+
+
+def shortcuts():
+    try:
+        with open(APPS) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def fixed_pin():
+    path = os.path.join(HOME, ".padlink_pin")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(str(secrets.randbelow(900000) + 100000))
+    with open(path) as f:
+        return f.read().strip()
+
+
 def event(d, out):
     ev = d["ev"]
+    if ev == "media":
+        k = {"playpause": Key.media_play_pause, "volup": Key.media_volume_up, "voldown": Key.media_volume_down,
+             "left": Key.left, "right": Key.right, "f5": Key.f5}.get(d["k"])
+        if k:
+            typist.tap(k)
+        return
+    if ev == "app":
+        target = shortcuts().get(d["name"])   # only what is listed on this PC
+        if target:
+            os.startfile(target)
+        return
     if ev == "keys" and isinstance(out, Keyboard):
         out.apply(0, 0, 0, 0, 0)
         out.keys = d["keys"] if len(d["keys"]) == 17 else KEYS
@@ -158,7 +194,7 @@ class App:
         for w in self.radios:
             w.config(state="disabled", disabledforeground="#c5cbe0")
         open(self.saved, "w").write(self.mode.get())
-        self.pin, self.error = str(random.randint(1000, 9999)), ""
+        self.pin, self.error = fixed_pin(), ""
         self.image = ImageTk.PhotoImage(qrcode.make(f"padlink:{ip}:{self.pin}").resize((260, 260)))
         self.qr.config(image=self.image)
         self.info.config(text=f"Scan the code, or type IP {ip} and PIN {self.pin}")
@@ -186,7 +222,10 @@ class App:
                     if out:
                         out.apply(0, 0, 0, 0, 0)
                     continue
+                if d.get("find"):
+                    return await ws.send(json.dumps({"name": socket.gethostname()}))
                 if d.get("pin") != self.pin:
+                    await asyncio.sleep(2)
                     return await ws.send('{"err":"Wrong PIN"}')
                 if not out:
                     free = [n for n in range(1, 5 if mode == "pad" else 2) if n not in self.players.values()]
@@ -195,12 +234,12 @@ class App:
                     rumble = lambda: asyncio.run_coroutine_threadsafe(ws.send('{"v":60}'), loop)
                     out = Gamepad(rumble) if mode == "pad" else Keyboard()
                     self.players[ws] = free[0]
-                    await ws.send(json.dumps({"p": free[0]}))
+                    await ws.send(json.dumps({"p": free[0], "name": socket.gethostname(), "apps": list(shortcuts())}))
                 if "ev" in d:
                     if d["ev"] == "keys" or self.players[ws] == 1:   # only player 1 types and moves the mouse
                         event(d, out)
                     continue
-                out.apply(d["lx"], d["ly"], d["rx"], d["ry"], d["b"])
+                out.apply(d["lx"], d["ly"], d["rx"], d["ry"], d["b"], d.get("lt", 0), d.get("rt", 0))
                 if d.get("t"):
                     await ws.send(json.dumps({"t": d["t"]}))
         except ConnectionClosed:
