@@ -28,3 +28,25 @@ The connection is unencrypted: use it only on a Wi-Fi you trust.
 Keyboard mode: left stick = WASD, right stick = mouse, R2 = left click, L2 = right click.
 Edit `KEYS` in `pc/padlink_pc.py` to change buttons.
 Don't run this together with Unity's MobileInput: both use port 8080.
+
+
+   What each button does
+
+Phone button	Keyboard mode	Gamepad mode	Common use
+Left stick	W A S D	Left stick	Move
+Right stick	Mouse	Right stick	Look or aim
+✕	Space	A	Jump, select
+○	E	B	Interact, or back in menus
+□	R	X	Reload
+△	F	Y	Use, switch item
+D-pad ▲▼◀▶	Arrow keys	D-pad	Menus, items
+L1	Q	LB	Previous weapon, ability
+R1	G	RB	Grenade, next weapon
+L2	Right click	Left trigger	Aim, brake
+R2	Left click	Right trigger	Shoot, accelerate
+L3	Left Shift (hold)	Left stick click	Sprint
+R3	Left Ctrl (hold)	Right stick click	Crouch
+Options	Esc	Start	Pause
+PS	Windows key	Guide	Opens the Start menu, so avoid it mid-game
+Touchpad	Tab	Back	Map, scoreboard
+M	Your macro	Your macro	Several actions in one tap
