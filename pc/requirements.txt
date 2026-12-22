@@ -1,0 +1,5 @@
+vgamepad
+websockets>=13
+pydirectinput
+qrcode[pil]
+pynput

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-tap-highlight-color:transparent}
+body{height:100vh;overflow:hidden;touch-action:none;background:#171a21;color:#e8ebf2;font:14px system-ui,sans-serif}
+.c{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:#272c38;border:2px solid #454c5e;font-size:6vh;touch-action:none}
+.c.on{background:#3b6cff;border-color:#9db5ff}
+.wide{border-radius:3vh;font-size:4vh}
+.knob{width:52%;height:52%;border-radius:50%;background:#596178;pointer-events:none}
+body.edit .c{border:2px dashed #ffc857}
+#bar{position:absolute;top:2px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2}
+button,input{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #454c5e;background:#272c38;color:inherit}
+#menu{position:fixed;inset:8% 22%;overflow:auto;background:#20242f;padding:14px;border-radius:14px;z-index:3;display:grid;gap:8px}
+#menu[hidden]{display:none}
+#menu{inset:6% 12%;grid-template-columns:1fr 1fr;gap:10px;border:1px solid #454c5e;box-shadow:0 10px 40px #000}
+input:not([type=checkbox]):not([type=range]),select{width:100%;font:inherit;padding:6px;border-radius:8px;border:1px solid #454c5e;background:#171a21;color:inherit}
+#connect,#scan{background:#3b6cff}
+#b0{color:#7fb0ff}#b1{color:#ff7b7b}#b2{color:#f39ad8}#b3{color:#62dcae}
+#mouse{position:fixed;inset:0;background:#171a21;z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px}
+#mouse[hidden]{display:none}#area{flex:1;border:2px dashed #454c5e;border-radius:14px;touch-action:none;display:grid;place-items:center;color:#8c93a6}
+</style>
+<div id="pad"></div>
+<div id="bar"><button id="open">Settings</button> <button id="mopen">Mouse and keyboard</button> <span id="status">Not connected</span></div>
+<div id="mouse" hidden>
+ <input id="type" placeholder="Type here. It appears on the PC" autocapitalize="off" autocomplete="off">
+ <div id="area">Slide to move. Tap to click.</div>
+ <div><button id="enter">Enter</button> <button id="back">Backspace</button> <button id="rclick">Right click</button> <button id="mclose">Back to controller</button></div>
+</div>
+<div id="menu">
+ <label>Game profile <select id="prof"></select></label>
+ <button id="newprof">New profile</button>
+ <label>Turbo button <select id="turbo"></select></label>
+ <label>Macro (M button) <input id="macro" placeholder="Cross,wait200,Square"></label>
+ <label style="grid-column:1/-1">Keyboard mode keys, 17 in button order <input id="keys" placeholder="space,e,r,f,up,down,left,right,q,g,mouse_right,mouse_left,shiftleft,ctrlleft,esc,win,tab"></label>
+ <input id="ip" placeholder="PC IP, e.g. 192.168.1.10" inputmode="decimal">
+ <input id="pin" placeholder="PIN shown on PC" inputmode="numeric">
+ <button id="scan">Scan QR from PC</button>
+ <button id="connect">Connect</button>
+ <button id="disconnect">Disconnect</button>
+ <label>Button size <input id="size" type="range" min="70" max="140" value="100"></label>
+ <label>Camera sensitivity <input id="sens" type="range" min="30" max="200" value="100"></label>
+ <label>Stick dead zone <input id="dead" type="range" min="0" max="30" value="8"></label>
+ <label><input id="gyro" type="checkbox"> Gyro aiming (tilt to look)</label>
+ <label><input id="vib" type="checkbox" checked> Vibration</label>
+ <button id="edit">Move buttons</button>
+ <button id="reset">Reset layout</button>
+ <button id="close">Close</button>
+</div>
+<video id="cam" playsinline muted hidden style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:4"></video>
+<script src="jsQR.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+// order of BTN = bit number, must match PadButton in MobileInput.cs
+const BTN=[['✕',86,60],['○',93,45],['□',79,45],['△',86,30],
+['▲',13,30],['▼',13,60],['◀',6,45],['▶',20,45],
+['L1',18,11],['R1',82,11],['L2',7,11],['R2',93,11],
+['L3',42,83],['R3',58,83],['Options',66,15],['PS',50,55],['Touchpad',50,32]];
+const prof=load('prof','Default'),profs=load('profs',['Default']),P=k=>k+'_'+prof;
+let pos=load(P('pos'),{}),mbits=0,bits=0,axes={L:[0,0],R:[0,0]},gyro=[0,0],ws,want=false,edit=false,lastPing=0,ms=0;
+
+function control(key,label,x,y,w,h,down,move,up){
+ const e=document.createElement('div');
+ e.id=key;e.className='c'+(w!==h?' wide':'');e.innerHTML=label;
+ [x,y]=pos[key]||[x,y];
+ Object.assign(e.style,{left:x+'%',top:y+'%',width:`calc(${w}vh*var(--s,1))`,height:`calc(${h}vh*var(--s,1))`});
+ let id=null;
+ e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);id=v.pointerId;if(!edit){e.classList.add('on');down(e,v)}};
+ e.onpointermove=v=>{if(v.pointerId!==id)return;
+  if(edit){pos[key]=[v.clientX/innerWidth*100,v.clientY/innerHeight*100];e.style.left=pos[key][0]+'%';e.style.top=pos[key][1]+'%';save(P('pos'),pos)}
+  else move(e,v)};
+ e.onpointerup=e.onpointercancel=e.onlostpointercapture=()=>{id=null;e.classList.remove('on');up(e)};
+ $('pad').append(e);
+}
+BTN.forEach(([l,x,y],i)=>{
+ const w=i==16?48:i>=8?22:14,h=i==16?20:i>=8?11:14;
+ control('b'+i,l,x,y,w,h,()=>{bits|=1<<i;buzz(12)},()=>{},()=>bits&=~(1<<i));
+});
+for(const [s,x] of [['L',27],['R',72]]){
+ const stick=(e,v)=>{
+  const r=e.getBoundingClientRect(),m=r.width/2;
+  let dx=(v.clientX-r.left-m)/m,dy=(v.clientY-r.top-m)/m,d=Math.hypot(dx,dy);
+  if(d>1){dx/=d;dy/=d}
+  e.firstChild.style.transform=`translate(${dx*m*.5}px,${dy*m*.5}px)`;
+  axes[s]=d<$('dead').value/100?[0,0]:[dx,-dy];
+ };
+ control(s,'<div class="knob"></div>',x,73,32,32,stick,stick,e=>{axes[s]=[0,0];e.firstChild.style.transform=''});
+}
+const names='Cross,Circle,Square,Triangle,Up,Down,Left,Right,L1,R1,L2,R2,L3,R3,Options,PS,Touchpad'.split(',');
+const send=o=>{if(ws?.readyState===1)ws.send(JSON.stringify({pin:$('pin').value,...o}))};
+const sendKeys=()=>send({ev:'keys',keys:$('keys').value?$('keys').value.split(',').map(k=>k.trim()):[]});
+const wait=t=>new Promise(r=>setTimeout(r,t));
+let running=false;
+control('macro','M',50,80,13,13,async()=>{
+ if(running)return;running=true;
+ for(const step of $('macro').value.split(',').map(x=>x.trim())){
+  if(step.startsWith('wait'))await wait(Math.min(+step.slice(4)||0,5000));
+  else{const i=names.indexOf(step);if(i<0)continue;mbits=1<<i;await wait(80);mbits=0;await wait(40)}
+ }
+ running=false;
+},()=>{},()=>{});
+for(const n of profs)$('prof').add(new Option(n,n,false,n===prof));
+$('turbo').add(new Option('Off','-1'));names.forEach((n,i)=>$('turbo').add(new Option(n,i)));
+for(const id of ['turbo','macro','keys']){
+ $(id).value=load(P(id),$(id).value);
+ $(id).onchange=()=>{save(P(id),$(id).value);if(id==='keys')sendKeys()};
+}
+function switchTo(n){save('prof',n);if(want)try{sessionStorage.rejoin=1}catch{}location.reload()}
+$('prof').onchange=()=>switchTo($('prof').value);
+$('newprof').onclick=()=>{const n='Profile '+(profs.length+1);save('profs',[...profs,n]);switchTo(n)};
+$('mopen').onclick=()=>{$('mouse').hidden=false;bits=0};
+$('mclose').onclick=()=>$('mouse').hidden=true;
+let last=null,moved=0;
+$('area').onpointerdown=e=>{last=e;moved=0;$('area').setPointerCapture(e.pointerId)};
+$('area').onpointermove=e=>{if(!last)return;const x=e.clientX-last.clientX,y=e.clientY-last.clientY;moved+=Math.abs(x)+Math.abs(y);send({ev:'move',x:x*1.8,y:y*1.8});last=e};
+$('area').onpointerup=()=>{if(moved<8)send({ev:'click',right:false});last=null};
+$('rclick').onclick=()=>send({ev:'click',right:true});
+$('enter').onclick=()=>send({ev:'key',key:'enter'});
+$('back').onclick=()=>send({ev:'key',key:'back'});
+$('type').oninput=e=>{if(e.isComposing&&!e.data)return;const t=$('type').value;if(t.endsWith(' ')){send({ev:'text',text:t});$('type').value=''}};
+$('type').onkeydown=e=>{if(e.key==='Enter'){send({ev:'text',text:$('type').value});$('type').value='';send({ev:'key',key:'enter'})}};
+function buzz(t){if($('vib').checked)navigator.vibrate?.(t)}
+
+function connect(){
+ want=true;ws?.close();
+ const ip=$('ip').value.trim();if(!ip)return;
+ $('status').textContent='Connecting…';
+ const s=ws=new WebSocket(`ws://${ip}:8080`);
+ s.onopen=()=>{sendKeys();$('status').textContent='Connected';$('menu').hidden=true};
+ s.onmessage=m=>{const d=JSON.parse(m.data);
+  if(d.p)$('mopen').textContent=d.p===1?'Mouse and keyboard':'Player '+d.p;
+  if(d.v)buzz(d.v);
+  if(d.t)ms=Date.now()-d.t;
+  if(d.err){want=false;$('status').textContent=d.err}};
+ s.onclose=()=>{if(s!==ws)return;if(want){$('status').textContent='Reconnecting…';setTimeout(()=>{if(want&&s===ws)connect()},1500)}};
+}
+const turbo=(b,now)=>{const i=+$('turbo').value;return i>=0&&Math.floor(now/60)%2?b&~(1<<i):b};
+setInterval(()=>{
+ if(ws?.readyState!==1)return;
+ const k=$('sens').value/100,now=Date.now();
+ let t=0;if(now-lastPing>1000){t=lastPing=now;$('status').textContent=`Connected, ${ms} ms`}
+ const c=v=>Math.max(-2,Math.min(2,v));
+ ws.send(JSON.stringify({pin:$('pin').value,lx:axes.L[0],ly:axes.L[1],
+  rx:c((axes.R[0]+gyro[0])*k),ry:c((axes.R[1]+gyro[1])*k),b:turbo(bits|mbits,now),t}));
+},16);
+addEventListener('devicemotion',v=>{
+ const r=v.rotationRate;
+ if(!$('gyro').checked||!r)return gyro=[0,0];
+ const s=screen.orientation?.angle===270?-1:1;
+ gyro=[-(r.alpha||0)*s/90,-(r.beta||0)*s/90];
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){bits=0;axes={L:[0,0],R:[0,0]};gyro=[0,0]}});
+for(const id of ['ip','pin','size','sens','dead','gyro','vib']){
+ const e=$(id),p=e.type==='checkbox'?'checked':'value';
+ e[p]=load(id,e[p]);e.addEventListener('input',()=>{save(id,e[p]);apply()});
+}
+function apply(){document.body.style.setProperty('--s',$('size').value/100)}
+apply();
+$('connect').onclick=connect;
+try{if(sessionStorage.rejoin){delete sessionStorage.rejoin;connect()}}catch{}
+$('scan').onclick=async()=>{
+ const v=$('cam');let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}
+ catch{$('status').textContent='Allow camera access, or type the IP and PIN';return}
+ v.srcObject=stream;v.hidden=false;await v.play();
+ $('status').textContent='Point at the QR. Tap the picture to cancel';
+ const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
+ const stop=()=>{stream.getTracks().forEach(t=>t.stop());v.hidden=true};
+ v.onclick=()=>{stop();$('status').textContent='Not connected'};
+ (function look(){
+  if(v.hidden)return;
+  if(v.videoWidth){
+   c.width=v.videoWidth;c.height=v.videoHeight;g.drawImage(v,0,0);
+   const q=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+   const m=q&&q.data.match(/^padlink:([\d.]+):(\d{4})$/);
+   if(m){stop();for(const [id,val] of [['ip',m[1]],['pin',m[2]]]){$(id).value=val;save(id,val)}connect();return}
+  }
+  setTimeout(look,150);
+ })();
+};
+$('disconnect').onclick=()=>{want=false;ws?.close();$('status').textContent='Not connected'};
+$('open').onclick=()=>{edit=false;document.body.classList.remove('edit');$('menu').hidden=false};
+$('close').onclick=()=>$('menu').hidden=true;
+$('edit').onclick=()=>{edit=true;bits=0;document.body.classList.add('edit');$('menu').hidden=true;$('status').textContent='Drag to move, tap Settings when done'};
+$('reset').onclick=()=>{save(P('pos'),{});location.reload()};
+</script>
