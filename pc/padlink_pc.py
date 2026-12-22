@@ -39,6 +39,8 @@ class Gamepad:
 
 
 class Keyboard:
+    held = ""   # shown in the window
+
     def __init__(self):
         self.down, self.keys = set(), KEYS
 
@@ -53,6 +55,7 @@ class Keyboard:
             else:
                 (pydirectinput.keyDown if on else pydirectinput.keyUp)(key)
         self.down = want
+        Keyboard.held = " ".join(sorted(want))
         if rx or ry:
             mouse(1, int(rx * 14), int(-ry * 14), 0, 0)
 
@@ -95,14 +98,17 @@ class App:
         self.count = tk.Label(r, **style)
         self.count.pack()
         tk.Button(r, text="Set up USB", command=self.usb, **btn).pack(fill="x", side="bottom")
-        self.loop, self.players, self.error = None, {}, ""
+        self.loop, self.players, self.error, self.active = None, {}, "", ""
         self.tick()
         r.mainloop()
 
     def tick(self):
         names = ", ".join(str(n) for n in sorted(self.players.values()))
         self.count.config(text=self.error or (f"Players connected: {names}" if names else "No phone connected"))
-        self.root.after(500, self.tick)
+        if self.players:
+            extra = f"Keys sent: {Keyboard.held or 'none'}" if self.active == "keys" else "Gamepad mode: no WASD is sent"
+            self.count.config(text=self.count.cget("text") + "\n" + extra)
+        self.root.after(100, self.tick)
 
     def usb(self):
         try:
@@ -131,6 +137,7 @@ class App:
         self.qr.config(image=self.image)
         self.info.config(text=f"Scan the code, or type IP {ip} and PIN {self.pin}")
         self.start.config(text="Stop")
+        self.active = self.mode.get()
         self.loop, self.stop = asyncio.new_event_loop(), asyncio.Event()
         threading.Thread(target=self.run, args=(self.loop, self.stop, self.mode.get()), daemon=True).start()
 

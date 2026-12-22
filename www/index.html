@@ -93,7 +93,7 @@ const send=o=>{if(ws?.readyState===1)ws.send(JSON.stringify({pin:$('pin').value,
 const sendKeys=()=>send({ev:'keys',keys:$('keys').value?$('keys').value.split(',').map(k=>k.trim()):[]});
 const wait=t=>new Promise(r=>setTimeout(r,t));
 let running=false;
-control('macro','M',50,80,13,13,async()=>{
+control('mbtn','M',50,80,13,13,async()=>{
  if(running)return;running=true;
  for(const step of $('macro').value.split(',').map(x=>x.trim())){
   if(step.startsWith('wait'))await wait(Math.min(+step.slice(4)||0,5000));
