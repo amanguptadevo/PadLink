@@ -18,6 +18,11 @@ jobs:
           sed -i 's|<application|<uses-permission android:name="android.permission.VIBRATE"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application android:usesCleartextTraffic="true"|' $M
           sed -i 's|<activity|<activity android:screenOrientation="sensorLandscape"|' $M
           cp native/MainActivity.java android/app/src/main/java/com/gamepad/padlink/
+      - name: App icon
+        run: |
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for f in $R/mipmap-*/ic_launcher*.png; do cp native/icon.png $f; done
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
