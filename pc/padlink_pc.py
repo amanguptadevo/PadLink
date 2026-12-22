@@ -81,23 +81,44 @@ class App:
     def __init__(self):
         self.root = r = tk.Tk()
         r.title("PadLink")
-        r.configure(bg="#171a21", padx=24, pady=18)
-        r.minsize(360, 560)
-        style = dict(bg="#171a21", fg="#e8ebf2", font=("Segoe UI", 11))
-        btn = dict(bg="#3b6cff", fg="white", relief="flat", font=("Segoe UI Semibold", 11), pady=6)
-        tk.Label(r, text="PadLink", bg="#171a21", fg="white", font=("Segoe UI Semibold", 22)).pack()
-        self.mode = tk.StringVar(value="pad")
-        for text, v in (("Gamepad (up to 4 phones)", "pad"), ("Keyboard and mouse (1 phone)", "keys")):
-            tk.Radiobutton(r, text=text, value=v, variable=self.mode, selectcolor="#272c38", **style).pack(anchor="w")
-        self.start = tk.Button(r, text="Start", command=self.toggle, **btn)
-        self.start.pack(fill="x", pady=8)
-        self.qr = tk.Label(r, **style)
-        self.qr.pack()
-        self.info = tk.Label(r, text="Press Start", wraplength=320, **style)
-        self.info.pack(pady=6)
-        self.count = tk.Label(r, **style)
-        self.count.pack()
-        tk.Button(r, text="Set up USB", command=self.usb, **btn).pack(fill="x", side="bottom")
+        r.configure(bg="#10131c", padx=20, pady=20)
+        r.resizable(False, False)
+        here = os.path.dirname(os.path.abspath(__file__))
+        self.icon = tk.PhotoImage(file=os.path.join(here, "icon.png"))
+        r.iconphoto(True, self.icon)
+        card = lambda: tk.Frame(r, bg="#171c2b", padx=22, pady=20)
+        left, right = card(), card()
+        left.pack(side="left", fill="y", padx=(0, 16))
+        right.pack(side="left", fill="y")
+        def label(parent, text, size=10, color="#9aa4c0", bold=""):
+            w = tk.Label(parent, text=text, bg="#171c2b", fg=color, wraplength=290, justify="left",
+                         font=("Segoe UI " + bold, size))
+            w.pack(anchor="w", pady=3)
+            return w
+        btn = dict(relief="flat", bd=0, fg="white", activeforeground="white", cursor="hand2",
+                   font=("Segoe UI Semibold", 12), pady=9)
+        label(left, "PadLink", 24, "white", "Semibold")
+        label(left, "Your phone as a PC controller")
+        self.saved = os.path.join(os.path.expanduser("~"), ".padlink_mode")
+        last = open(self.saved).read() if os.path.exists(self.saved) else "pad"
+        self.mode = tk.StringVar(value=last)
+        self.radios = []
+        for title, v, help in (("Gamepad", "pad", "For games with controller support. Up to 4 phones."),
+                               ("Keyboard and mouse", "keys", "For WASD games, web games and the desktop.")):
+            w = tk.Radiobutton(left, text=title, value=v, variable=self.mode, indicatoron=False, width=30,
+                               bg="#232a40", selectcolor="#3b6cff", activebackground="#2f3858", **btn)
+            w.pack(fill="x", pady=(14, 2))
+            label(left, help, 9)
+            self.radios.append(w)
+        self.start = tk.Button(left, text="Start", command=self.toggle, bg="#1f9d6b", activebackground="#17805a", **btn)
+        self.start.pack(fill="x", pady=(20, 8))
+        tk.Button(left, text="Set up USB", command=self.usb, bg="#232a40", activebackground="#2f3858", **btn).pack(fill="x")
+        label(right, "Connect your phone", 15, "white", "Semibold")
+        self.blank = tk.PhotoImage(width=260, height=260)
+        self.qr = tk.Label(right, image=self.blank, bg="#232a40", bd=0)
+        self.qr.pack(pady=10)
+        self.info = label(right, "Choose a mode, then press Start.", 11, "white")
+        self.count = label(right, "", 10, "#62dcae")
         self.loop, self.players, self.error, self.active = None, {}, "", ""
         self.tick()
         r.mainloop()
@@ -122,7 +143,9 @@ class App:
             self.loop.call_soon_threadsafe(self.stop.set)
             self.loop = None
             self.start.config(text="Start")
-            self.qr.config(image="")
+            self.qr.config(image=self.blank)
+            for w in self.radios:
+                w.config(state="normal")
             self.info.config(text="Stopped")
             return
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -132,6 +155,9 @@ class App:
         except OSError:
             ip = "127.0.0.1"
         s.close()
+        for w in self.radios:
+            w.config(state="disabled", disabledforeground="#c5cbe0")
+        open(self.saved, "w").write(self.mode.get())
         self.pin, self.error = str(random.randint(1000, 9999)), ""
         self.image = ImageTk.PhotoImage(qrcode.make(f"padlink:{ip}:{self.pin}").resize((260, 260)))
         self.qr.config(image=self.image)

@@ -1,30 +1,56 @@
 # PadLink
 
-## Get the APK
-1. Unzip, then upload everything to a new GitHub repository, including the hidden `.github` folder
-   (GitHub Desktop or `git push` is safest).
-2. Open the **Actions** tab, wait for **Build APK** to finish.
-3. Download **PadLink-apk** from the run page, unzip it and install the APK on your phone.
+## 1. Build the app
+Upload all files (including `.github`) to GitHub, open **Actions**, then download **PadLink-apk**.
+Uninstall the old app before installing a new build.
 
-## Set up Unity
-1. Copy both files from `unity/` into `Assets/Scripts`.
-2. Add an empty GameObject with **MobileInput**.
-3. On your player add **CharacterController** and **PlayerController**. Put an empty "CameraPivot"
-   child at head height, place the camera under it, and drag the pivot into the script.
-4. Press Play. The IP and PIN appear in the top-left corner.
-5. Allow Unity through Windows Firewall (private networks).
+## 2. Start the PC app (Windows)
+Install Python 3, then run `pc/run.bat`. Accept the ViGEmBus installer if asked.
+Choose a mode **before** pressing Start. Press Stop to change it.
 
-## Connect
-Phone and PC on the same Wi-Fi. Open the app, type the IP and PIN, tap Connect.
+## 3. Connect
+Same Wi-Fi. On the phone: Settings, Connect, **Scan QR from PC**.
+USB: enable USB debugging, install platform-tools, press **Set up USB**, use IP `127.0.0.1`.
+Bluetooth: use Bluetooth tethering and enter the PC's Bluetooth IP.
 
-L3 (hold) sprints, R3 toggles crouch, Cross jumps. L3 and R3 are separate buttons.
-The connection is unencrypted: use it only on a Wi-Fi you trust.
+## Buttons
+| Button | What it does |
+|---|---|
+| Left stick | Move. Keyboard mode: W A S D |
+| Right stick | Look or aim. Keyboard mode: mouse |
+| ✕ | Jump or select. Key: Space |
+| ○ | Interact or go back. Key: E |
+| □ | Reload. Key: R |
+| △ | Use or switch item. Key: F |
+| D-pad | Menus and items. Keys: arrows |
+| L1 / R1 | Weapon or ability. Keys: Q / G |
+| L2 / R2 | Aim or brake / shoot or accelerate. Right / left click |
+| L3 / R3 | Sprint / crouch. Keys: Shift / Ctrl |
+| Options | Pause. Key: Esc |
+| PS | Guide button. Key: Windows |
+| Touchpad | Map or scores. Key: Tab |
+| M | Runs your macro |
+| Mouse and keyboard | Type on the PC and move its pointer (player 1) |
 
-## Any PC game, web game or app (Windows)
-1. Install Python 3 from python.org.
-2. Double-click `pc/run.bat`. Accept the ViGEmBus driver installer if it appears.
-3. Choose 1 (gamepad) or 2 (keyboard and mouse), then enter the IP and PIN in the phone app.
+## Settings
+| Setting | What it does |
+|---|---|
+| Game profile | Saves layout, turbo, macro and keys for each game |
+| Turbo | Repeats a held button quickly |
+| Macro | Presses in order, e.g. `Cross,wait200,Square` |
+| Keyboard keys | Your own 17 keys, keyboard mode only |
+| Button size | Bigger or smaller buttons |
+| Camera sensitivity | Speed of right stick and gyro |
+| Stick dead zone | Ignores tiny movements |
+| Gyro aiming | Turn or tilt the phone to aim |
+| Vibration | Buzz on press and game rumble |
+| Move / Reset layout | Drag buttons, or restore them |
 
-Keyboard mode: left stick = WASD, right stick = mouse, R2 = left click, L2 = right click.
-Edit `KEYS` in `pc/padlink_pc.py` to change buttons.
-Don't run this together with Unity's MobileInput: both use port 8080.
+## Problems
+- Stuck on "Connecting": allow TCP port 8080 and Python in Windows Firewall.
+- WASD not working: choose Keyboard and mouse mode, then click inside the game.
+- Do not use turbo or macros in online games that forbid them.
+
+## Unity scripts (optional)
+Copy `unity/` into `Assets/Scripts`, add **MobileInput** to an empty object and **PlayerController** to the player
+(with a CharacterController and a camera pivot). Use the IP and PIN shown on screen. Don't run it with the PC app.

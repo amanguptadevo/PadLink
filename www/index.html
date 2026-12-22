@@ -3,22 +3,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-tap-highlight-color:transparent}
-body{height:100vh;overflow:hidden;touch-action:none;background:#171a21;color:#e8ebf2;font:14px system-ui,sans-serif}
-.c{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:#272c38;border:2px solid #454c5e;font-size:6vh;touch-action:none}
-.c.on{background:#3b6cff;border-color:#9db5ff}
-.wide{border-radius:3vh;font-size:4vh}
-.knob{width:52%;height:52%;border-radius:50%;background:#596178;pointer-events:none}
-body.edit .c{border:2px dashed #ffc857}
-#bar{position:absolute;top:2px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2}
-button,input{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #454c5e;background:#272c38;color:inherit}
-#menu{position:fixed;inset:8% 22%;overflow:auto;background:#20242f;padding:14px;border-radius:14px;z-index:3;display:grid;gap:8px}
-#menu[hidden]{display:none}
-#menu{inset:6% 12%;grid-template-columns:1fr 1fr;gap:10px;border:1px solid #454c5e;box-shadow:0 10px 40px #000}
-input:not([type=checkbox]):not([type=range]),select{width:100%;font:inherit;padding:6px;border-radius:8px;border:1px solid #454c5e;background:#171a21;color:inherit}
-#connect,#scan{background:#3b6cff}
+body{height:100vh;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 120%,#283353,#10131c 70%);color:#eef1f8;font:14px system-ui,sans-serif}
+.c{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;background:linear-gradient(#313a52,#1d2334);border:1px solid #4a5574;box-shadow:0 4px 0 #090b11;font-size:6vh;font-weight:600;touch-action:none}
+.c.on{background:#3b6cff;box-shadow:0 1px 0 #090b11}
+.wide{border-radius:3vh;font-size:3.8vh}
+.knob{width:54%;height:54%;border-radius:50%;background:radial-gradient(#3a4566,#66739b);box-shadow:0 5px 10px #000a;pointer-events:none}
 #b0{color:#7fb0ff}#b1{color:#ff7b7b}#b2{color:#f39ad8}#b3{color:#62dcae}
-#mouse{position:fixed;inset:0;background:#171a21;z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px}
-#mouse[hidden]{display:none}#area{flex:1;border:2px dashed #454c5e;border-radius:14px;touch-action:none;display:grid;place-items:center;color:#8c93a6}
+body.edit .c{border:2px dashed #ffc857}
+#bar{position:absolute;top:4px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:2;display:flex;gap:6px;align-items:center;font-size:12px}
+#status.ok{color:#62dcae}
+button,input,select{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #3b4563;background:#1d2334;color:inherit}
+input:not([type=checkbox]):not([type=range]),select{width:100%;user-select:text}
+.go{background:#3b6cff;border-color:#3b6cff}
+#menu{position:fixed;inset:0;background:#10131c;z-index:4;display:grid;grid-template-columns:150px 1fr}
+#menu[hidden],#mouse[hidden],section[hidden]{display:none}
+nav{background:#171c2b;padding:10px;display:flex;flex-direction:column;gap:6px}
+nav button{background:none;border:0;text-align:left}nav button.sel{background:#2a3350}
+nav #close{margin-top:auto;background:#3b6cff;text-align:center}
+section{overflow:auto;padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;align-content:start;touch-action:pan-y}
+h2{grid-column:1/-1;font-size:18px}.full{grid-column:1/-1}
+label{display:grid;gap:4px;align-content:start}
+small,dd{color:#9aa4c0;font-size:12px}
+dl{grid-column:1/-1;display:grid;grid-template-columns:110px 1fr;gap:6px}
+#mouse{position:fixed;inset:0;background:#10131c;z-index:5;display:flex;flex-direction:column;gap:8px;padding:10px}
+#area{flex:1;border:1px solid #3b4563;border-radius:14px;background:#171c2b;touch-action:none;display:grid;place-items:center;color:#9aa4c0}
 </style>
 <div id="pad"></div>
 <div id="bar"><button id="open">Settings</button> <button id="mopen">Mouse and keyboard</button> <span id="status">Not connected</span></div>
@@ -28,24 +36,27 @@ input:not([type=checkbox]):not([type=range]),select{width:100%;font:inherit;padd
  <div><button id="enter">Enter</button> <button id="back">Backspace</button> <button id="rclick">Right click</button> <button id="mclose">Back to controller</button></div>
 </div>
 <div id="menu">
- <label>Game profile <select id="prof"></select></label>
- <button id="newprof">New profile</button>
- <label>Turbo button <select id="turbo"></select></label>
- <label>Macro (M button) <input id="macro" placeholder="Cross,wait200,Square"></label>
- <label style="grid-column:1/-1">Keyboard mode keys, 17 in button order <input id="keys" placeholder="space,e,r,f,up,down,left,right,q,g,mouse_right,mouse_left,shiftleft,ctrlleft,esc,win,tab"></label>
- <input id="ip" placeholder="PC IP, e.g. 192.168.1.10" inputmode="decimal">
- <input id="pin" placeholder="PIN shown on PC" inputmode="numeric">
- <button id="scan">Scan QR from PC</button>
- <button id="connect">Connect</button>
- <button id="disconnect">Disconnect</button>
- <label>Button size <input id="size" type="range" min="70" max="140" value="100"></label>
- <label>Camera sensitivity <input id="sens" type="range" min="30" max="200" value="100"></label>
- <label>Stick dead zone <input id="dead" type="range" min="0" max="30" value="8"></label>
- <label><input id="gyro" type="checkbox"> Gyro aiming (tilt to look)</label>
- <label><input id="vib" type="checkbox" checked> Vibration</label>
- <button id="edit">Move buttons</button>
- <button id="reset">Reset layout</button>
- <button id="close">Close</button>
+<nav><button data-t="t1" class="sel">Connect</button><button data-t="t2">Game profile</button><button data-t="t3">Controls</button><button data-t="t4">Help</button><button id="close">Done</button></nav>
+<section id="t1"><h2>Connect to your PC</h2>
+<button id="scan" class="go full">Scan QR from PC</button>
+<label>PC IP address<input id="ip" placeholder="192.168.1.10" inputmode="decimal"><small>Shown in the PC window.</small></label>
+<label>PIN<input id="pin" inputmode="numeric"><small>Changes every time you press Start.</small></label>
+<button id="connect" class="go">Connect</button><button id="disconnect">Disconnect</button></section>
+<section id="t2" hidden><h2>Game profile</h2>
+<label>Current profile<select id="prof"></select><small>A saved setup for one game.</small></label>
+<label>Profile name<input id="pname" placeholder="Racing"><small>Type a name, then create or rename.</small></label>
+<div class="full"><button id="newprof" class="go">Create</button> <button id="rename">Rename</button> <button id="delete">Delete</button> <small id="pmsg"></small></div>
+<label>Turbo button<select id="turbo"></select><small>Presses that button rapidly while you hold it.</small></label>
+<label>Macro (M button)<input id="macro" placeholder="Cross,wait200,Square"><small>Runs these presses in order. wait200 pauses 0.2 s.</small></label>
+<label class="full">Keyboard keys<input id="keys" placeholder="space,e,r,f,up,down,left,right,q,g,mouse_right,mouse_left,shiftleft,ctrlleft,esc,win,tab"><small>17 keys, comma separated, from Cross to Touchpad. Empty means default. Keyboard mode only.</small></label></section>
+<section id="t3" hidden><h2>Controls</h2>
+<label>Button size<input id="size" type="range" min="70" max="140" value="100"><small>Makes all buttons bigger or smaller.</small></label>
+<label>Camera sensitivity<input id="sens" type="range" min="30" max="200" value="100"><small>How fast the right stick and gyro look around.</small></label>
+<label>Stick dead zone<input id="dead" type="range" min="0" max="30" value="8"><small>Ignores tiny thumb movements. Raise it if the character drifts.</small></label>
+<label>Gyro aiming<input id="gyro" type="checkbox"><small>Turn or tilt the phone to look and aim.</small></label>
+<label>Vibration<input id="vib" type="checkbox" checked><small>Buzz on button press and game rumble.</small></label>
+<div><button id="edit">Move buttons</button> <button id="reset">Reset layout</button></div></section>
+<section id="t4" hidden><h2>What each control does</h2><dl><dt>Left stick</dt><dd>Move. Keyboard mode: W A S D</dd><dt>Right stick</dt><dd>Look or aim. Keyboard mode: mouse</dd><dt>✕</dt><dd>Jump or select. Key: Space</dd><dt>○</dt><dd>Interact or go back. Key: E</dd><dt>□</dt><dd>Reload. Key: R</dd><dt>△</dt><dd>Use or switch item. Key: F</dd><dt>D-pad</dt><dd>Menus and items. Keys: arrows</dd><dt>L1 / R1</dt><dd>Weapon or ability. Keys: Q / G</dd><dt>L2 / R2</dt><dd>Aim or brake / shoot or accelerate. Right / left click</dd><dt>L3 / R3</dt><dd>Sprint / crouch. Keys: Shift / Ctrl</dd><dt>Options</dt><dd>Pause. Key: Esc</dd><dt>PS</dt><dd>Guide button. Key: Windows</dd><dt>Touchpad</dt><dd>Map or scores. Key: Tab</dd><dt>M</dt><dd>Runs your macro</dd><dt>Mouse and keyboard</dt><dd>Type on the PC and move its pointer (player 1)</dd></dl><small class="full">Game actions are typical uses. Check each game's own controls.</small></section>
 </div>
 <video id="cam" playsinline muted hidden style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:4"></video>
 <script src="jsQR.js"></script>
@@ -109,7 +120,15 @@ for(const id of ['turbo','macro','keys']){
 }
 function switchTo(n){save('prof',n);if(want)try{sessionStorage.rejoin=1}catch{}location.reload()}
 $('prof').onchange=()=>switchTo($('prof').value);
-$('newprof').onclick=()=>{const n='Profile '+(profs.length+1);save('profs',[...profs,n]);switchTo(n)};
+const K=['pos','turbo','macro','keys'],say=t=>$('pmsg').textContent=t;
+const newName=()=>{const n=$('pname').value.trim();if(n&&!profs.includes(n))return n;say('Type a new name first')};
+const drop=()=>K.forEach(k=>{try{localStorage.removeItem(P(k))}catch{}});
+$('newprof').onclick=()=>{const n=newName();if(n){save('profs',[...profs,n]);switchTo(n)}};
+$('rename').onclick=()=>{const n=newName();if(!n)return;K.forEach(k=>{const v=load(P(k));if(v!==undefined)save(k+'_'+n,v)});drop();save('profs',profs.map(x=>x===prof?n:x));switchTo(n)};
+let sure=false;
+$('delete').onclick=()=>{if(profs.length<2)return say('Keep at least one profile');if(!sure){sure=true;return say('Tap Delete again to confirm')}const rest=profs.filter(x=>x!==prof);drop();save('profs',rest);switchTo(rest[0])};
+document.querySelectorAll('nav [data-t]').forEach(t=>t.onclick=()=>document.querySelectorAll('nav [data-t]').forEach(o=>{o.classList.toggle('sel',o===t);$(o.dataset.t).hidden=o!==t}));
+new MutationObserver(()=>$('status').className=$('status').textContent.startsWith('Connected')?'ok':'').observe($('status'),{childList:true});
 $('mopen').onclick=()=>{$('mouse').hidden=false;bits=0};
 $('mclose').onclick=()=>$('mouse').hidden=true;
 let last=null,moved=0;
